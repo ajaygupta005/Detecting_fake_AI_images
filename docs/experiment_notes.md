@@ -93,7 +93,26 @@ traces, which face swaps on real video do not contain. Under distortions DFDC AU
 Fake faces: heat concentrated on the central face (mouth, cheeks, nose, teeth), where StyleGAN
 texture artifacts are typical. Real faces: weak, scattered or near-empty maps (p(fake) = 0.00).
 
-Remaining: ViT-B/16 (training started 2026-11-28 10:10), hybrid, comparison table.
+### ViT-B/16 training (run `outputs/runs/vit_b16_20261128_101033`) - in progress
+
+Started 2026-11-28 10:10. Same data, 10 epochs max, batch 32 with 2-step gradient
+accumulation (effective 64), lr 1e-4, 1 warmup epoch, AMP, early stopping patience 3.
+
+| Epoch | Train loss | Val ROC-AUC | Val F1 | Val accuracy |
+|---|---|---|---|---|
+| 1 | 0.153 | 0.9975 | 0.972 | 0.972 |
+| 2 | 0.109 | 0.9980 | 0.971 | 0.970 |
+| 3 | 0.075 | **0.9990** | 0.984 | 0.985 |
+
+Compute cost (for the efficiency slide): ViT-B/16 trains at ~77 img/s on the RTX 3050 6 GB,
+about 22 min per epoch, against ~167 img/s and ~10 min per epoch for ResNet-50: roughly 2.2x
+slower. VRAM 5.5 of 6 GB in use, GPU at 100% and 86 C during training.
+
+After 3 epochs the ViT is slightly behind ResNet-50 in-distribution (0.9990 vs 0.9999 val AUC),
+which is expected and not the interesting comparison: both are near saturation. The question
+for the ViT is robustness and DFDC transfer.
+
+Remaining: ViT-B/16 (training, then evaluation and Grad-CAM/rollout), hybrid, comparison table.
 Final numbers: `outputs/runs/<run>/eval/results.csv`, `outputs/comparison/`.
 
 ## 5. Observations to discuss (update as results arrive)
