@@ -93,7 +93,7 @@ traces, which face swaps on real video do not contain. Under distortions DFDC AU
 Fake faces: heat concentrated on the central face (mouth, cheeks, nose, teeth), where StyleGAN
 texture artifacts are typical. Real faces: weak, scattered or near-empty maps (p(fake) = 0.00).
 
-### ViT-B/16 training (run `outputs/runs/vit_b16_20261128_101033`) - in progress
+### ViT-B/16 training (run `outputs/runs/vit_b16_20261128_101033`) - complete
 
 Started 2026-11-28 10:10. Same data, 10 epochs max, batch 32 with 2-step gradient
 accumulation (effective 64), lr 1e-4, 1 warmup epoch, AMP, early stopping patience 3.
@@ -102,7 +102,32 @@ accumulation (effective 64), lr 1e-4, 1 warmup epoch, AMP, early stopping patien
 |---|---|---|---|---|
 | 1 | 0.153 | 0.9975 | 0.972 | 0.972 |
 | 2 | 0.109 | 0.9980 | 0.971 | 0.970 |
-| 3 | 0.075 | **0.9990** | 0.984 | 0.985 |
+| 3 | 0.075 | 0.9990 | 0.984 | 0.985 |
+| 4 | 0.055 | 0.9993 | 0.988 | 0.988 |
+| 5 | 0.038 | 0.9996 | 0.987 | 0.987 |
+| 6 | 0.022 | 0.9998 | 0.993 | 0.993 |
+| 7 | 0.011 | 0.99995 | 0.997 | 0.997 |
+| 8 | 0.005 | 0.99998 | 0.999 | 0.999 |
+| 9 | 0.002 | 0.99999 | 0.999 | 0.999 |
+| 10 | 0.0007 | **0.99999** | 0.999 | 0.999 |
+
+Ran all 10 epochs (improved every epoch, early stopping never triggered); finished 13:57,
+about 3 h 47 min in total. Best = epoch 10.
+
+### ViT-B/16 robustness (test split, 20k images) vs ResNet-50
+
+| Condition | ViT AUC | ViT F1 | ResNet AUC | ResNet F1 |
+|---|---|---|---|---|
+| Clean | 1.0000 | 0.999 | 0.9999 | 0.995 |
+| JPEG q90 / q70 / q50 | 1.0000 / 1.0000 / 0.9999 | 0.998 / 0.997 / 0.995 | 0.9994 / 0.9865 / 0.9407 | 0.979 / 0.921 / 0.869 |
+| Blur sigma 1 / 2 / 3 | 0.9999 / 0.9981 / 0.9806 | 0.993 / 0.828 / 0.364 | 0.9175 / 0.6649 / 0.5892 | 0.053 / 0.000 / 0.000 |
+| Resize 0.5x / 0.75x | 0.9997 / 0.9999 | 0.981 / 0.996 | 0.8362 / 0.9783 | 0.001 / 0.640 |
+| Noise sigma 0.01 / 0.05 | 1.0000 / 0.9996 | 0.999 / 0.965 | 0.9976 / 0.9030 | 0.976 / 0.800 |
+
+### ViT-B/16 cross-dataset (DFDC frames)
+
+Clean frame AUC 0.5825 (F1 0.02) vs ResNet 0.4948. Under distortions 0.58 to 0.63. Slightly above
+chance but still not usable; nearly every DFDC face is still called real.
 
 Compute cost (for the efficiency slide): ViT-B/16 trains at ~77 img/s on the RTX 3050 6 GB,
 about 22 min per epoch, against ~167 img/s and ~10 min per epoch for ResNet-50: roughly 2.2x
@@ -112,7 +137,44 @@ After 3 epochs the ViT is slightly behind ResNet-50 in-distribution (0.9990 vs 0
 which is expected and not the interesting comparison: both are near saturation. The question
 for the ViT is robustness and DFDC transfer.
 
-Remaining: ViT-B/16 (training, then evaluation and Grad-CAM/rollout), hybrid, comparison table.
+ViT DFDC noise sigma 0.01 / 0.05: AUC 0.5824 / 0.5907. ViT explain figures done (14:29).
+
+### Hybrid (ResNet-50 + ViT-B/16) training (run `outputs/runs/hybrid_20261128_142929`) - complete
+
+Started 14:29, about 35 min per epoch (~51 img/s, 5.5 GB VRAM).
+
+| Epoch | Train loss | Val ROC-AUC | Val F1 |
+|---|---|---|---|
+| 1 | 0.135 | 0.9971 | 0.962 |
+| 2 | 0.061 | 0.9997 | 0.992 |
+| 3 | 0.030 | **0.9999** | 0.993 |
+
+| 4 | 0.020 | 0.99993 | 0.991 |
+| 5 | 0.015 | 0.99997 | 0.997 |
+| 6 | 0.009 | 0.99996 | 0.998 |
+| 7 | 0.005 | 0.99998 | 0.998 |
+| 8 | 0.002 | 0.999995 | 0.999 |
+| 9 | 0.001 | 0.999998 | 0.999 |
+| 10 | 0.0008 | **0.999998** | 0.999 |
+
+All 10 epochs, best = epoch 10, training finished ~20:00 (about 5.5 h). Whole pipeline ALL DONE 20:55.
+
+## 4b. Final comparison (all three models, test split ROC-AUC; `outputs/comparison/`)
+
+| Condition | ResNet-50 | ViT-B/16 | Hybrid |
+|---|---|---|---|
+| Clean | 0.9999 | 1.0000 | 1.0000 |
+| JPEG q90 / q70 / q50 | 0.9994 / 0.9865 / 0.9407 | 1.0000 / 1.0000 / 0.9999 | 1.0000 / 0.9923 / 0.9847 |
+| Blur sigma 1 / 2 / 3 | 0.9175 / 0.6649 / 0.5892 | 0.9999 / 0.9981 / 0.9806 | 0.9898 / 0.8526 / 0.7913 |
+| Resize 0.5x / 0.75x | 0.8362 / 0.9783 | 0.9997 / 0.9999 | 0.9702 / 0.9988 |
+| Noise sigma 0.01 / 0.05 | 0.9976 / 0.9030 | 1.0000 / 0.9996 | 0.9999 / 0.9383 |
+| DFDC frame AUC | 0.4948 | **0.5825** | 0.5129 |
+| DFDC video AUC | 0.4933 | **0.5649** | 0.5114 |
+| Test F1 (clean) | 0.995 | 0.999 | 0.999 |
+| Training time | ~1 h (5 ep) | ~3.8 h (10 ep) | ~5.5 h (10 ep) |
+
+Hybrid F1 under distortion: blur sigma 1 0.20, sigma 2/3 0.00, resize 0.5x 0.05, JPEG q50 0.82 (threshold shift, like ResNet).
+Note: legend in robustness_auc.png covers the blur_2 bars; move it outside before using on a slide.
 Final numbers: `outputs/runs/<run>/eval/results.csv`, `outputs/comparison/`.
 
 ## 5. Observations to discuss (update as results arrive)
@@ -123,7 +185,14 @@ Final numbers: `outputs/runs/<run>/eval/results.csv`, `outputs/comparison/`.
 * **Resize 0.5x hurts much more than 0.75x** (AUC 0.84 vs 0.98): stronger downsampling destroys more of the fine detail.
 * **Noise is the mildest distortion** at sigma 0.01 (AUC 0.998).
 * **ResNet-50 does not generalize to DFDC at all** (AUC ~0.49, every face called real). Strongest evidence for the research gap: in-distribution 0.9999 vs cross-dataset chance. Note DFDC is a different manipulation type (face swaps in compressed video frames) from StyleGAN full synthesis.
-* To check when ViT / hybrid finish: does the ViT's global context or the hybrid's fusion degrade less under blur and resize? Does either transfer better to DFDC (face swaps, unseen manipulation type)?
+* **Key result: the ViT is far more robust than the CNN.** Blur sigma 2: ViT AUC 0.998 vs ResNet 0.665. Resize 0.5x: 0.9997 vs 0.836. JPEG q50: 0.9999 vs 0.941. Likely reason: the ViT relies on more global, lower-frequency evidence rather than only the fine high-frequency upsampling traces the CNN uses. Same data, head and recipe, so the backbone is the difference.
+* The ViT still shows threshold shift at strong blur (sigma 3: AUC 0.98, F1 0.36), but much milder than the CNN.
+* ViT transfers slightly better to DFDC (0.58 vs 0.49 frame AUC) but both fail: robustness to distortions is not the same as generalization to a new manipulation type.
+* Cost: the ViT took about 3.8 h for 10 epochs vs about 1 h for ResNet's 5.
+* **Hybrid sits between the two, it did not beat the ViT.** It inherits part of the CNN's blur and resize weakness (blur sigma 2: 0.85 vs ViT 0.998). Likely reason: with naive concatenation the head leans on the CNN's high-frequency features, which are the easiest shortcut on clean training data, and those vanish under blur. Fusion helps over ResNet alone but hurts relative to the ViT alone.
+* **Ranking on robustness: ViT-B/16 > hybrid > ResNet-50.** Ranking on cost: ResNet < ViT < hybrid. The ViT is the best trade-off.
+* **No model generalizes to DFDC** (frame AUC 0.49 / 0.58 / 0.51). The research gap stands: training on one generator (StyleGAN) does not transfer to face swaps.
+* Future work: train-time blur/JPEG augmentation (as in B-Free / Wang et al.), feature dropout or gated fusion so the hybrid cannot over-rely on the CNN branch, multi-source training including face swaps.
 
 ## 6. Figures available for slides
 
