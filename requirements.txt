@@ -1,0 +1,18 @@
+# Install CUDA PyTorch first (matches the local RTX GPU driver):
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
+# Then:
+#   pip install -r requirements.txt
+#   pip install -e .
+timm>=1.0
+numpy
+pandas
+scikit-learn
+pyyaml
+opencv-python<5  # OpenCV 5 dropped the Haar face cascade
+pillow
+tqdm
+matplotlib
+huggingface_hub
+pyarrow
+kaggle  # optional, only for --source kaggle
+pytest

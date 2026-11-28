@@ -1,0 +1,12 @@
+_base_: base.yaml
+
+experiment:
+  name: hybrid
+
+model:
+  arch: hybrid
+  grad_checkpointing: false   # batch 16 fits in ~3.2 GB on the RTX 3050; set true if memory runs out
+
+train:
+  batch_size: 16
+  accum_steps: 4

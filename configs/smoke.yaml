@@ -1,0 +1,17 @@
+# Tiny end-to-end check on synthetic data (scripts/make_smoke_data.py). Not for results.
+_base_: base.yaml
+
+experiment:
+  name: smoke
+  output_dir: outputs/smoke
+
+data:
+  train_manifest: data/smoke/faces140k/manifest.csv
+  cross_manifest: data/smoke/dfdc/manifest.csv
+  num_workers: 0
+
+train:
+  epochs: 2
+  batch_size: 8
+  accum_steps: 2
+  log_every: 4

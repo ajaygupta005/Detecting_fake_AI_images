@@ -1,0 +1,44 @@
+# Shared settings for all three models (slide 11: identical recipe for a fair comparison).
+experiment:
+  name: base
+  output_dir: outputs/runs
+  seed: 42
+
+data:
+  train_manifest: data/processed/faces140k/manifest.csv   # 100k train / 20k val / 20k test
+  cross_manifest: data/processed/dfdc/manifest.csv        # DFDC face frames, never used in training
+  img_size: 224
+  crop_padding: 16          # random crop = shift only, no resampling (resize stays an unseen distortion)
+  num_workers: 4
+  max_train_samples: null   # set e.g. 20000 for a quick run
+
+model:
+  arch: resnet50
+  pretrained: true
+  cnn_backbone: resnet50.tv_in1k                            # ImageNet, same backbone as Wang et al.
+  vit_backbone: vit_base_patch16_224.augreg_in21k_ft_in1k   # ImageNet ViT-B/16
+  head_hidden: 512
+  dropout: 0.3
+  grad_checkpointing: false
+
+train:
+  epochs: 10
+  batch_size: 32
+  accum_steps: 2            # effective batch 64 for every model
+  lr: 1.0e-4
+  weight_decay: 0.05
+  warmup_epochs: 1.0
+  amp: true
+  patience: 3               # early stopping on validation ROC-AUC
+  clip_grad_norm: 1.0
+  max_steps_per_epoch: null
+  log_every: 100
+
+eval:
+  batch_size: 64
+  threshold: 0.5
+  jpeg_quality: [90, 70, 50]
+  blur_sigma: [1.0, 2.0, 3.0]
+  resize_scale: [0.5, 0.75]
+  noise_sigma: [0.01, 0.05]
+  max_samples: null

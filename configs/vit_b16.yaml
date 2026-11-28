@@ -1,0 +1,11 @@
+_base_: base.yaml
+
+experiment:
+  name: vit_b16
+
+model:
+  arch: vit_b16
+
+train:
+  batch_size: 32
+  accum_steps: 2

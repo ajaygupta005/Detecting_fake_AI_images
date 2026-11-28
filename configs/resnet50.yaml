@@ -1,0 +1,11 @@
+_base_: base.yaml
+
+experiment:
+  name: resnet50
+
+model:
+  arch: resnet50
+
+train:
+  batch_size: 64
+  accum_steps: 1
